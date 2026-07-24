@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Barbearia Interativa</title>
+    <style>
+      body {
+        font-family: "Segoe UI", sans-serif;
+        background-color: #121214;
+        color: #e1e1e6;
+        text-align: center;
+        padding: 20px;
+      }
+      .container {
+        max-width: 600px;
+        margin: 0 auto;
+        background: #202024;
+        padding: 30px;
+        border-radius: 10px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      }
+      h1 {
+        color: #00adb5;
+        margin-bottom: 5px;
+      }
+      .data-info {
+        color: #a8a8b3;
+        margin-bottom: 20px;
+        font-size: 14px;
+      }
+      .btn-barbeiro {
+        background: #323238;
+        color: #fff;
+        border: 2px solid transparent;
+        padding: 10px 20px;
+        margin: 5px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: bold;
+        text-decoration: none;
+        display: inline-block;
+      }
+      .btn-barbeiro.ativo {
+        border-color: #00adb5;
+        background: #00adb5;
+      }
+      .grid-horarios {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 15px;
+        margin-top: 25px;
+      }
+      .card-horario {
+        background: #29292e;
+        padding: 15px;
+        border-radius: 8px;
+        border: 1px solid #323238;
+      }
+      .card-horario.ocupado {
+        opacity: 0.4;
+        background: #1a1a1e;
+      }
+      .status-livre {
+        color: #04d361;
+        font-weight: bold;
+        font-size: 12px;
+        display: block;
+        margin-top: 5px;
+      }
+      .status-ocupado {
+        color: #f75a68;
+        font-weight: bold;
+        font-size: 12px;
+        display: block;
+        margin-top: 5px;
+      }
+      .form-agendar {
+        margin-top: 25px;
+        padding-top: 20px;
+        border-top: 1px solid #323238;
+      }
+      input[type="text"],
+      input[type="tel"],
+      input[type="date"],
+      select {
+        background: #121214;
+        border: 1px solid #323238;
+        color: #fff;
+        padding: 12px;
+        border-radius: 5px;
+        width: 80%;
+        margin-bottom: 12px;
+        box-sizing: border-box;
+      }
+      button[type="submit"] {
+        background: #04d361;
+        color: white;
+        border: none;
+        padding: 12px 20px;
+        border-radius: 5px;
+        font-weight: bold;
+        cursor: pointer;
+        width: 80%;
+        font-size: 15px;
+      }
+      button[type="submit"]:hover {
+        background: #02b351;
+      }
+      .link-admin {
+        color: #a8a8b3;
+        text-decoration: none;
+        display: inline-block;
+        margin-top: 25px;
+        font-size: 14px;
+      }
+      .link-admin:hover {
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <h1>💈 Reserva de Horários</h1>
+      <p class="data-info">
+        Agenda disponível para o dia: <strong>{{ data_exibicao }}</strong>
+      </p>
+
+      <!-- Filtro de Data (Impede escolher datas passadas) -->
+      <form
+        method="GET"
+        action="{{ url_for('index') }}"
+        style="margin-bottom: 20px"
+      >
+        <input
+          type="hidden"
+          name="barbeiro_id"
+          value="{{ barbeiro_atual.id if barbeiro_atual else '' }}"
+        />
+        <label for="data_select" style="font-size: 14px; color: #a8a8b3"
+          >Escolha a Data:</label
+        ><br />
+        <input
+          type="date"
+          id="data_select"
+          name="data"
+          min="{{ data_hoje }}"
+          value="{{ data_selecionada }}"
+          onchange="this.form.submit()"
+          style="width: 50%; cursor: pointer"
+        />
+      </form>
+
+      {% with messages = get_flashed_messages(with_categories=true) %} {% if
+      messages %} {% for categoria, mensagem in messages %}
+      <div
+        style="padding: 12px; margin-bottom: 20px; border-radius: 6px; font-weight: bold; background-color: {% if categoria == 'sucesso' %}#04d361{% else %}#f75a68{% endif %}; color: white; box-shadow: 0 2px 5px rgba(0,0,0,0.2);"
+      >
+        {{ mensagem }}
+      </div>
+      {% endfor %} {% endif %} {% endwith %} {% if barbeiros %}
+      <p>Escolha um profissional abaixo:</p>
+      <div>
+        {% for b in barbeiros %}
+        <a
+          href="?barbeiro_id={{ b.id }}&data={{ data_selecionada }}"
+          class="btn-barbeiro {% if b.id == barbeiro_atual.id %}ativo{% endif %}"
+        >
+          {{ b.nome }}
+        </a>
+        {% endfor %}
+      </div>
+
+      <div class="grid-horarios">
+        {% for hora, info in horarios.items() %}
+        <div
+          class="card-horario {% if not info.disponivel %}ocupado{% endif %}"
+        >
+          <strong>{{ hora }}</strong>
+          {% if info.disponivel %}
+          <span class="status-livre">Disponível</span>
+          {% else %}
+          <span class="status-ocupado">Indisponível</span>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+
+      <div class="form-agendar">
+        <h3>Marcar Horário com {{ barbeiro_atual.nome }}</h3>
+        <form action="{{ url_for('agendar') }}" method="POST">
+          <input
+            type="hidden"
+            name="barbeiro_id"
+            value="{{ barbeiro_atual.id }}"
+          />
+          <input type="hidden" name="data" value="{{ data_selecionada }}" />
+
+          <label for="horario">Escolha o Horário Livre:</label><br />
+          <select name="horario" id="horario" required>
+            {% for hora, info in horarios.items() %} {% if info.disponivel %}
+            <option value="{{ hora }}">{{ hora }}</option>
+            {% endif %} {% endfor %}</select
+          ><br />
+
+          <input
+            type="text"
+            name="nome"
+            placeholder="Digite seu nome completo"
+            required
+          /><br />
+          <input
+            type="tel"
+            name="telefone"
+            placeholder="WhatsApp ex: (11) 99999-9999"
+            required
+          /><br />
+
+          <button type="submit">Confirmar Agendamento</button>
+        </form>
+      </div>
+      {% else %}
+      <p style="color: #a8a8b3; margin: 30px 0">
+        Nenhum barbeiro cadastrado no momento.
+      </p>
+      {% endif %}
+
+      <a href="{{ url_for('admin') }}" class="link-admin"
+        >Acessar Painel do Barbeiro →</a
+      >
+    </div>
+  </body>
+</html>

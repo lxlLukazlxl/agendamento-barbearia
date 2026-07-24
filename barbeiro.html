@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Painel do Barbeiro</title>
+    <style>
+      body {
+        font-family: "Segoe UI", sans-serif;
+        background-color: #121214;
+        color: #e1e1e6;
+        text-align: center;
+        padding: 20px;
+      }
+      .container {
+        max-width: 600px;
+        margin: 0 auto;
+        background: #202024;
+        padding: 30px;
+        border-radius: 10px;
+        box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3);
+      }
+      h1 {
+        color: #ff9000;
+        margin-bottom: 5px;
+      }
+      .data-info {
+        color: #a8a8b3;
+        margin-bottom: 20px;
+        font-size: 14px;
+      }
+      .btn-barbeiro {
+        background: #323238;
+        color: #fff;
+        border: 2px solid transparent;
+        padding: 10px 20px;
+        margin: 5px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: bold;
+        text-decoration: none;
+        display: inline-block;
+      }
+      .btn-barbeiro.ativo {
+        border-color: #ff9000;
+        background: #ff9000;
+      }
+      .lista-agenda {
+        margin-top: 25px;
+        text-align: left;
+      }
+      .item-agenda {
+        background: #29292e;
+        padding: 15px;
+        margin-bottom: 10px;
+        border-radius: 8px;
+        border: 1px solid #323238;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .btn-liberar {
+        background: #f75a68;
+        color: white;
+        border: none;
+        padding: 5px 10px;
+        border-radius: 5px;
+        cursor: pointer;
+        font-weight: bold;
+      }
+      .btn-liberar:hover {
+        background: #df4452;
+      }
+      .link-voltar {
+        color: #a8a8b3;
+        text-decoration: none;
+        display: inline-block;
+        margin-top: 20px;
+      }
+      .link-voltar:hover {
+        color: #fff;
+      }
+      .logout-link {
+        color: #f75a68;
+        text-decoration: none;
+        font-size: 14px;
+        float: right;
+        font-weight: bold;
+      }
+      input[type="date"] {
+        background: #121214;
+        border: 1px solid #323238;
+        color: #fff;
+        padding: 10px;
+        border-radius: 5px;
+        width: 50%;
+        margin-bottom: 15px;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <a href="{{ url_for('logout') }}" class="logout-link"
+        >🚪 Sair do Painel</a
+      >
+
+      <h1>✂️ Painel Administrativo</h1>
+      <p class="data-info">
+        Gerenciando horários do dia: <strong>{{ data_exibicao }}</strong>
+      </p>
+
+      <!-- Filtro de Data -->
+      <form method="GET" action="{{ url_for('admin') }}">
+        <input
+          type="hidden"
+          name="barbeiro_id"
+          value="{{ barbeiro_atual.id if barbeiro_atual else '' }}"
+        />
+        <label for="data_select" style="font-size: 14px; color: #a8a8b3"
+          >Selecionar Data:</label
+        ><br />
+        <input
+          type="date"
+          id="data_select"
+          name="data"
+          value="{{ data_selecionada }}"
+          onchange="this.form.submit()"
+        />
+      </form>
+
+      {% with messages = get_flashed_messages(with_categories=true) %} {% if
+      messages %} {% for categoria, message in messages %}
+      <div
+        style="padding: 12px; margin-bottom: 20px; border-radius: 6px; font-weight: bold; background-color: {% if categoria == 'sucesso' %}#04d361{% else %}#f75a68{% endif %}; color: white; box-shadow: 0 2px 5px rgba(0,0,0,0.2);"
+      >
+        {{ message }}
+      </div>
+      {% endfor %} {% endif %} {% endwith %}
+
+      <!-- Gestão Completa de Profissionais -->
+      <div
+        style="
+          margin-top: 25px;
+          padding: 20px;
+          background: #29292e;
+          border-radius: 8px;
+          border: 1px solid #323238;
+          text-align: left;
+        "
+      >
+        <h3 style="margin-top: 0; color: #ff9000">
+          ⚙️ Gerenciar Profissionais
+        </h3>
+
+        <form
+          action="{{ url_for('cadastrar_barbeiro') }}"
+          method="POST"
+          style="
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 20px;
+          "
+        >
+          <input
+            type="text"
+            name="nome_barbeiro"
+            placeholder="Nome do novo barbeiro"
+            required
+            style="
+              width: 70%;
+              background-color: #121214;
+              color: #ffffff;
+              border: 1px solid #323238;
+              padding: 12px;
+              border-radius: 5px;
+              box-sizing: border-box;
+              font-size: 14px;
+            "
+          />
+          <button
+            type="submit"
+            style="
+              background: #04d361;
+              color: white;
+              border: none;
+              padding: 12px;
+              border-radius: 5px;
+              font-weight: bold;
+              cursor: pointer;
+              width: 30%;
+              font-size: 14px;
+              box-sizing: border-box;
+            "
+          >
+            Cadastrar
+          </button>
+        </form>
+
+        {% if barbeiros %}
+        <h4 style="color: #a8a8b3; margin-bottom: 10px; margin-top: 0">
+          Barbeiros Ativos:
+        </h4>
+        <div style="display: flex; flex-direction: column; gap: 8px">
+          {% for b in barbeiros %}
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              background: #121214;
+              padding: 8px 12px;
+              border-radius: 5px;
+              border: 1px solid #323238;
+            "
+          >
+            <span style="font-weight: bold; color: #fff">{{ b.nome }}</span>
+            <form
+              action="{{ url_for('excluir_barbeiro') }}"
+              method="POST"
+              style="margin: 0"
+              onsubmit="return confirm('Tem certeza que deseja remover {{ b.nome }}? Os agendamentos dele também serão apagados!');"
+            >
+              <input type="hidden" name="barbeiro_id" value="{{ b.id }}" />
+              <button
+                type="submit"
+                style="
+                  background: #f75a68;
+                  color: white;
+                  border: none;
+                  padding: 6px 12px;
+                  border-radius: 4px;
+                  cursor: pointer;
+                  font-size: 12px;
+                  font-weight: bold;
+                "
+              >
+                Excluir
+              </button>
+            </form>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      <hr style="border-color: #323238; margin: 25px 0" />
+
+      {% if barbeiros %}
+      <p>Visualizando a agenda de:</p>
+      <div>
+        {% for b in barbeiros %}
+        <a
+          href="?barbeiro_id={{ b.id }}&data={{ data_selecionada }}"
+          class="btn-barbeiro {% if b.id == barbeiro_atual.id %}ativo{% endif %}"
+        >
+          {{ b.nome }}
+        </a>
+        {% endfor %}
+      </div>
+
+      <div class="lista-agenda">
+        {% for hora, info in horarios.items() %}
+        <div class="item-agenda">
+          <div>
+            <strong>{{ hora }}</strong> - {% if info.disponivel %}
+            <span style="color: #04d361">LIVRE</span>
+            {% else %}
+            <span style="color: #ff9000; font-weight: bold"
+              >{{ info.cliente }}</span
+            >
+
+            <!-- Link direto para abrir o WhatsApp do cliente com mensagem pré-definida -->
+            {% if info.telefone %}
+            <a
+              href="https://wa.me/55{{ info.telefone }}?text=Olá%20{{ info.cliente }},%20confirmamos%20seu%20agendamento%20na%20barbearia%20para%20as%20{{ hora }}."
+              target="_blank"
+              style="
+                margin-left: 10px;
+                text-decoration: none;
+                background: #25d366;
+                color: white;
+                padding: 4px 8px;
+                border-radius: 4px;
+                font-size: 12px;
+                font-weight: bold;
+                display: inline-block;
+              "
+            >
+              📱 WhatsApp
+            </a>
+            {% endif %} {% endif %}
+          </div>
+
+          {% if not info.disponivel %}
+          <form
+            action="{{ url_for('liberar') }}"
+            method="POST"
+            style="margin: 0"
+          >
+            <input
+              type="hidden"
+              name="barbeiro_id"
+              value="{{ barbeiro_atual.id }}"
+            />
+            <input type="hidden" name="horario" value="{{ hora }}" />
+            <input type="hidden" name="data" value="{{ data_selecionada }}" />
+            <button type="submit" class="btn-liberar">Liberar</button>
+          </form>
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p style="color: #a8a8b3; margin: 30px 0">
+        Nenhum barbeiro ativo. Cadastre um novo acima para começar!
+      </p>
+      {% endif %}
+
+      <a href="{{ url_for('index') }}" class="link-voltar"
+        >← Voltar para Tela do Cliente</a
+      >
+    </div>
+  </body>
+</html>
